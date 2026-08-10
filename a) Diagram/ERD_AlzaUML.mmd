@@ -1,0 +1,72 @@
+%% ERD vygenerované z Alza_UML.drawio
+
+erDiagram
+    WEB {
+        guid Id PK
+        string Name "CHECK LEN(Name) > 0"
+    }
+    RESOLUTION {
+        guid Id PK
+        int Width UK "CHECK Width > 0; immutable (DENY UPDATE)"
+        int Height UK "CHECK Height > 0; immutable (DENY UPDATE)"
+    }
+    BANNER {
+        guid Id PK
+        guid ResolutionId FK
+        string Name "CHECK LEN(Name) > 0"
+    }
+    CAMPAIGN {
+        guid Id PK
+        string Name "CHECK LEN(Name) > 0"
+    }
+    BANNERPOSITION {
+        guid Id PK
+        guid WebId FK
+        guid ResolutionId FK
+        string PriceType "enum Day/Click; CHECK IN ('Day','Click')"
+        decimal PriceAmount "CHECK PriceAmount > 0"
+    }
+    CAMPAIGNPLACEMENT {
+        guid Id PK
+        guid CampaignId FK
+        guid BannerPositionId FK
+        guid BannerId FK
+        datetime ValidFrom "CHECK ValidFrom < ValidTo"
+        datetime ValidTo
+    }
+    CLICK {
+        guid Id PK
+        guid CampaignPlacementId FK
+        datetime ClickedAt
+    }
+    ORDER {
+        guid Id PK
+        guid CustomerId FK
+        guid ClickId FK "nullable, unique"
+        datetime OrderDate
+        decimal Price "CHECK Price > 0"
+        decimal Margin "CHECK Margin < Price"
+    }
+    CUSTOMER {
+        guid Id PK
+        string FirstName "CHECK LEN(FirstName) > 0"
+        string LastName "CHECK LEN(LastName) > 0"
+        string Email "CHECK LEN(Email) > 0 + REGEXP_LIKE"
+    }
+
+    WEB ||--o{ BANNERPOSITION : has
+    RESOLUTION ||--o{ BANNERPOSITION : "sized-as"
+    RESOLUTION ||--o{ BANNER : "sized-as"
+    CAMPAIGN ||--o{ CAMPAIGNPLACEMENT : includes
+    BANNER ||--o{ CAMPAIGNPLACEMENT : "placed-via"
+    BANNERPOSITION ||--o{ CAMPAIGNPLACEMENT : hosts
+    CAMPAIGNPLACEMENT ||--o{ CLICK : generates
+    CLICK |o--o| ORDER : "converts to"
+    CUSTOMER ||--o{ ORDER : places
+
+    %% TRIGGER (CampaignPlacement, AFTER INSERT, UPDATE):
+    %%   Banner.ResolutionId = BannerPosition.ResolutionId
+    %% TRIGGER (Banner, AFTER UPDATE):
+    %%   blokuje zmenu ResolutionId, pokud by rozbila existujici CampaignPlacement
+    %% TRIGGER (BannerPosition, AFTER UPDATE):
+    %%   symetricky totez jako u Banner
